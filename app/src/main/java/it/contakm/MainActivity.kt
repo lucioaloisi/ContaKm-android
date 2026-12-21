@@ -27,6 +27,7 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var web: WebView
     private lateinit var sm: SensorManager
     private var pendingStart = false
+    @Volatile private var permsPending = false
     private var lastAz = -999f
     private var lastAzT = 0L
     private var lastLuxT = 0L
@@ -82,6 +83,7 @@ class MainActivity : Activity(), SensorEventListener {
         checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     private fun askPerms() {
+        permsPending = true
         val p = arrayListOf(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION
         )
@@ -91,6 +93,7 @@ class MainActivity : Activity(), SensorEventListener {
 
     override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
         super.onRequestPermissionsResult(rc, p, r)
+        permsPending = false
         web.evaluateJavascript("window.initPos&&initPos()", null)
         if (pendingStart && hasLoc()) { pendingStart = false; startTrack() }
     }
@@ -163,6 +166,7 @@ class MainActivity : Activity(), SensorEventListener {
         @JavascriptInterface fun state(): String = Tracker.stateJson()
         @JavascriptInterface fun points(from: Int): String = Tracker.pointsJson(from)
         @JavascriptInterface fun hasPerm(): Boolean = hasLoc()
+        @JavascriptInterface fun permsPending(): Boolean = permsPending
         @JavascriptInterface fun vibrate(ms: Int) {
             val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
             v.vibrate(VibrationEffect.createOneShot(ms.toLong(), VibrationEffect.DEFAULT_AMPLITUDE))
