@@ -69,11 +69,8 @@ transition:box-shadow .09s,text-shadow .09s,transform .09s,background .4s}
 .it .n{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .it .m{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
 .empty{padding:14px 4px;font-size:15px;opacity:.8;line-height:1.4}
-#splash{position:fixed;inset:0;z-index:20;background:linear-gradient(#fff,#e9f1f7);display:flex;flex-direction:column;align-items:center;transition:opacity .9s;color:#13223a}
+#splash{position:fixed;inset:0;z-index:20;background:#f7fafc url(splash.webp) center/cover no-repeat;transition:opacity .9s}
 #splash.out{opacity:0;pointer-events:none}
-#splash h1{margin:38vh 0 0;font-size:44px;font-weight:700;letter-spacing:-.02em}
-#splash svg{position:absolute;left:0;right:0;bottom:7%;width:100%;height:42%}
-#splash p{position:absolute;bottom:calc(var(--bot) + 20px);margin:0;font-size:11px;letter-spacing:.22em;color:#6b7785}
 </style>
 </head>
 <body>
@@ -90,14 +87,7 @@ transition:box-shadow .09s,text-shadow .09s,transform .09s,background .4s}
   <button class="btn" id="go" aria-label="Avvia o ferma"><span id="goTxt">START</span></button>
   <div class="sheet" id="sheet"></div>
 </div>
-<div id="splash">
-  <h1>ContaKm</h1>
-  <svg viewBox="0 0 300 330" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-    <path d="M170 20 C215 30 190 60 150 70 C100 85 110 115 150 125 C230 140 250 165 200 195 C150 225 180 250 180 275" fill="none" stroke="#5db4f0" stroke-width="9" stroke-linecap="round" opacity=".9"/>
-    <path d="M180 270 L196 270 L180 308 L164 270Z" fill="#2f9be8" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-  </svg>
-  <p>LUCIO ALOISI</p>
-</div>
+<div id="splash"></div>
 
 <script src="leaflet/leaflet.js"></script>
 <script>
@@ -391,7 +381,12 @@ drag(btns.hist, () => { flash(btns.hist); vib(10); if (sheetOpen) closeSheet(); 
 /* ---------- avvio ---------- */
 layout(); placeAll(false); ui();
 addEventListener('resize', () => { layout(); placeAll(false); });
-setTimeout(() => $('splash').classList.add('out'), 1800);
+// la schermata iniziale resta finché sono aperte le richieste dei permessi, poi 2,2 secondi in più
+function waitSplash() {
+  if (A && A.permsPending()) return setTimeout(waitSplash, 300);
+  setTimeout(() => $('splash').classList.add('out'), 2200);
+}
+waitSplash();
 initPos(); tick();
 </script>
 </body>
