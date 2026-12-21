@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ContaKm</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900}
+:root{--top:24px;--bot:0px;--ink:#13223a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#eef4f8;font-family:Inter,system-ui,sans-serif}
+#app{position:fixed;inset:0;overflow:hidden}
+#wrap{position:absolute;transform-origin:50% 50%;background:#eef2f4}
+.leaflet-container{background:#eef2f4}
+.leaflet-tile-pane{transition:filter .5s}
+.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.9)}
+#attr{position:absolute;right:6px;bottom:calc(var(--bot) + 3px);z-index:2;font-size:9px;color:#334;background:rgba(255,255,255,.6);padding:1px 5px;border-radius:6px}
+.arr svg{width:32px;height:32px;display:block;filter:drop-shadow(0 2px 3px rgba(0,40,70,.4))}
+.band{position:absolute;left:0;right:0;top:calc(var(--top) + 6px);padding:5px 18px 7px;background:rgba(0,174,239,.48);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);box-shadow:0 6px 14px rgba(20,60,90,.28);color:#fff;z-index:3;transition:background .5s}
+.dark .band{background:rgba(10,92,130,.6)}
+.dist{font-size:54px;font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,40,70,.55)}
+.dist small{font-size:.5em;font-weight:500;margin-left:3px;letter-spacing:0}
+.tick{margin-top:-3px;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.track{display:inline-flex;animation:scroll 34s linear infinite}
+.band.hold .track{animation-play-state:paused}
+@keyframes scroll{to{transform:translateX(-50%)}}
+.grp{display:inline-flex;align-items:center;font-size:14px;line-height:1.25;font-weight:500;text-shadow:0 1px 4px rgba(0,40,70,.6);font-variant-numeric:tabular-nums}
+.grp i{font-style:normal;opacity:.75;margin-right:5px}
+.grp b{font-weight:600}
+.grp u{display:inline-block;width:5px;height:5px;border-radius:50%;background:#fff;margin:0 12px;box-shadow:0 1px 3px rgba(0,40,70,.6)}
+.strip{position:absolute;left:0;right:0;top:100%;margin-top:10px;text-align:center;font-size:15px;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}
+.strip span{display:inline-block;padding:7px 16px;border-radius:14px;background:rgba(0,174,239,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);text-shadow:0 1px 4px rgba(0,40,70,.6);box-shadow:0 4px 10px rgba(20,60,90,.25)}
+.strip.on{opacity:1}
+.btn{position:absolute;z-index:4;border:0;border-radius:50%;color:#fff;font:600 24px Inter,system-ui,sans-serif;display:grid;place-items:center;touch-action:none;padding:0;
+background:rgba(0,174,239,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+box-shadow:0 10px 18px rgba(20,60,90,.38),inset 0 1px 1px rgba(255,255,255,.45);text-shadow:0 4px 7px rgba(0,40,70,.6);
+transition:box-shadow .09s,text-shadow .09s,transform .09s,background .4s}
+.dark .btn{background:rgba(10,92,130,.65)}
+.btn.on{background:rgba(0,140,215,.92)}
+#go{width:104px;height:104px;letter-spacing:.02em}
+#nord,#hist{width:44px;height:44px;font-size:19px}
+#hist svg{width:20px;height:20px;filter:drop-shadow(0 2px 3px rgba(0,40,70,.6))}
+.btn.pressed{transform:scale(.97);box-shadow:0 2px 5px rgba(20,60,90,.4),inset 0 1px 1px rgba(255,255,255,.35);text-shadow:0 1px 2px rgba(0,40,70,.6)}
+.btn span,.btn svg{display:block;transition:transform .09s}
+.btn.pressed span,.btn.pressed svg{transform:translateY(2px)}
+.btn.flash{animation:flash .22s ease-out}
+@keyframes flash{0%{filter:brightness(1.7) saturate(1.2)}100%{filter:none}}
+.btn.lift{transform:scale(1.08);box-shadow:0 22px 30px rgba(20,60,90,.4),inset 0 1px 1px rgba(255,255,255,.45);transition:none;z-index:5}
+.btn.snap{transition:left .16s ease-out,top .16s ease-out,transform .16s,box-shadow .16s}
+.sheet{position:absolute;left:8px;right:8px;bottom:calc(var(--bot) + 8px);max-height:60%;overflow-y:auto;z-index:7;border-radius:22px;padding:14px 16px 16px;background:rgba(255,255,255,.76);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(10,40,70,.3);color:var(--ink);transform:translateY(125%);transition:transform .3s}
+.sheet.open{transform:none}
+.dark .sheet{background:rgba(16,36,50,.8);color:#e6f1f8}
+.hd{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500;opacity:.85}
+.hd button{border:0;background:rgba(0,174,239,.3);color:inherit;font:600 14px Inter,system-ui,sans-serif;padding:7px 14px;border-radius:12px}
+.big{font-size:52px;font-weight:700;letter-spacing:-.02em;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.big small{font-size:.45em;font-weight:500;margin-left:3px}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tri div{padding:9px 10px;border-radius:14px;background:rgba(0,174,239,.2)}
+.tri i{display:block;font-style:normal;font-size:12px;opacity:.7}
+.tri b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.sub{margin:14px 0 4px;font-size:13px;font-weight:600;opacity:.7}
+.rw{display:flex;justify-content:space-between;padding:7px 2px;border-top:1px solid rgba(100,130,150,.25);font-size:15px;font-variant-numeric:tabular-nums}
+.rw span:first-child{width:56px}
+.title{font-size:22px;font-weight:700;margin:2px 0 10px}
+.it{display:flex;gap:12px;align-items:center;padding:10px;margin-bottom:8px;border-radius:16px;background:rgba(0,174,239,.2);touch-action:pan-y;position:relative}
+.it svg{width:64px;height:44px;flex:none}
+.it .d{font-size:12px;opacity:.7}
+.it .n{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.it .m{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
+.empty{padding:14px 4px;font-size:15px;opacity:.8;line-height:1.4}
+#splash{position:fixed;inset:0;z-index:20;background:linear-gradient(#fff,#e9f1f7);display:flex;flex-direction:column;align-items:center;transition:opacity .9s;color:#13223a}
+#splash.out{opacity:0;pointer-events:none}
+#splash h1{margin:38vh 0 0;font-size:44px;font-weight:700;letter-spacing:-.02em}
+#splash svg{position:absolute;left:0;right:0;bottom:7%;width:100%;height:42%}
+#splash p{position:absolute;bottom:calc(var(--bot) + 20px);margin:0;font-size:11px;letter-spacing:.22em;color:#6b7785}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="wrap"></div>
+  <div id="attr">© OpenStreetMap</div>
+  <div class="band" id="band">
+    <div class="dist" id="dist">0<small>m</small></div>
+    <div class="tick"><div class="track" id="track"></div></div>
+    <div class="strip" id="strip"><span id="stripT"></span></div>
+  </div>
+  <button class="btn" id="nord" aria-label="Nord in alto"><span>N</span></button>
+  <button class="btn" id="hist" aria-label="Storico percorsi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="btn" id="go" aria-label="Avvia o ferma"><span id="goTxt">START</span></button>
+  <div class="sheet" id="sheet"></div>
+</div>
+<div id="splash">
+  <h1>ContaKm</h1>
+  <svg viewBox="0 0 300 330" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <path d="M170 20 C215 30 190 60 150 70 C100 85 110 115 150 125 C230 140 250 165 200 195 C150 225 180 250 180 275" fill="none" stroke="#5db4f0" stroke-width="9" stroke-linecap="round" opacity=".9"/>
+    <path d="M180 270 L196 270 L180 308 L164 270Z" fill="#2f9be8" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  </svg>
+  <p>LUCIO ALOISI</p>
+</div>
+
+<script src="leaflet/leaflet.js"></script>
+<script>
+const A = window.Android || null, $ = id => document.getElementById(id), G = 16;
+let run = false, secs = 0, dist = 0, spd = 0, splits = [], pts = [], pos = null;
+let manual = null, autoK = false, north = false, curH = 0, rot = 0, sensorH = null, moving = false;
+let detail = false, layerD = null, arrowM = null, startM = null, kmShown = 0, dark = false, sheetOpen = false;
+
+/* ---------- formati ---------- */
+const f2 = n => String(n).padStart(2, '0');
+const tempo = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + f2(m) : f2(m)) + ':' + f2(s % 60); };
+const pace = v => { const s = v > 0.2 ? Math.round(1000 / v) : 0; return s ? `${Math.floor(s / 60)}′${f2(s % 60)}″/km` : '–'; };
+const kmhT = v => v > 0.2 ? (v * 3.6).toFixed(1).replace('.', ',') + ' km/h' : '–';
+const spdT = (v, k) => k ? kmhT(v) : pace(v);
+const dFmt = m => m < 1000 ? `${Math.round(m)}<small>m</small>` : `${(m / 1000).toFixed(2).replace('.', ',')}<small>km</small>`;
+const dateT = t => new Date(t).toLocaleString('it-IT', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+const vib = ms => { try { A && A.vibrate(ms); } catch (e) {} };
+
+/* ---------- mappa ---------- */
+const wrap = $('wrap');
+const map = L.map(wrap, {zoomControl: false, attributionControl: false, dragging: false, touchZoom: 'center',
+  scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false, zoomSnap: 0.5, minZoom: 3, maxZoom: 19});
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19}).addTo(map);
+map.setView([42, 12.5], 5);
+const line1 = L.polyline([], {color: '#fff', weight: 10, opacity: .85}).addTo(map);
+const line2 = L.polyline([], {color: '#1a8cff', weight: 6}).addTo(map);
+const arrowIcon = L.divIcon({className: '', iconSize: [32, 32], iconAnchor: [16, 16],
+  html: '<div class="arr" id="arr"><svg viewBox="0 0 32 32"><path d="M16 3 L27 28 L16 22 L5 28Z" fill="#2f9be8" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>'});
+
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  if (detail) {
+    Object.assign(wrap.style, {width: W + 'px', height: H + 'px', left: '0', top: '0', marginLeft: '0', marginTop: '0', transform: 'none', transition: 'none'});
+  } else {
+    const D = Math.ceil(2 * Math.hypot(W / 2, .62 * H)) + 40;
+    Object.assign(wrap.style, {width: D + 'px', height: D + 'px', left: '50%', top: '62%', marginLeft: -D / 2 + 'px', marginTop: -D / 2 + 'px',
+      transition: 'transform .35s linear', transform: `rotate(${-rot}deg)`});
+  }
+  map.invalidateSize(false);
+}
+function setArrow() { const a = $('arr'); if (a) a.style.transform = `rotate(${curH}deg)`; }
+function applyHeading(h) {
+  curH = h;
+  const d = (((north ? 0 : h) - rot + 540) % 360) - 180;
+  rot += d;
+  if (!detail) wrap.style.transform = `rotate(${-rot}deg)`;
+  setArrow();
+}
+function followPos() {
+  if (!pos || detail) return;
+  if (!arrowM) { arrowM = L.marker(pos, {icon: arrowIcon, interactive: false, keyboard: false}).addTo(map); map.setView(pos, 17, {animate: false}); }
+  else { arrowM.setLatLng(pos); map.panTo(pos, {animate: true, duration: .9, easeLinearity: 1, noMoveStart: true}); }
+  setArrow();
+}
+window.initPos = () => {
+  if (!navigator.geolocation || pos) return;
+  navigator.geolocation.getCurrentPosition(p => { pos = [p.coords.latitude, p.coords.longitude]; followPos(); }, () => {}, {enableHighAccuracy: true, timeout: 15000});
+};
+
+/* ---------- fascia e valori ---------- */
+const kMode = () => manual !== null ? manual : autoK;
+function vals(k) {
+  const avg = secs > 0 ? dist / secs : 0;
+  let lk = 0;
+  if (splits.length) lk = 1000 / (splits[splits.length - 1] - (splits[splits.length - 2] || 0) || 1);
+  return [['Tempo', tempo(secs)], [k ? 'Velocità' : 'Ritmo', spdT(run ? spd : 0, k)], ['Media', spdT(avg, k)], ['Ultimo km', spdT(lk, k)]];
+}
+function build() {
+  const g = () => vals(false).map((x, i) => `<span class="grp"><i>${x[0]}</i><b data-k="${i}">${x[1]}</b><u></u></span>`).join('');
+  $('track').innerHTML = `<div style="display:inline-flex">${g()}</div><div style="display:inline-flex">${g()}</div>`;
+}
+function refresh() {
+  const v = vals(kMode());
+  document.querySelectorAll('#track [data-k]').forEach(e => e.textContent = v[+e.dataset.k][1]);
+  document.querySelectorAll('#track .grp i').forEach((e, j) => e.textContent = v[j % 4][0]);
+  $('dist').innerHTML = dFmt(dist);
+}
+build(); refresh();
+const band = $('band');
+band.addEventListener('pointerdown', () => band.classList.add('hold'));
+['pointerup', 'pointercancel', 'pointerleave'].forEach(e => band.addEventListener(e, () => band.classList.remove('hold')));
+band.addEventListener('click', () => { manual = !kMode(); refresh(); vib(8); });
+
+let stripT = null;
+function strip(t) { $('stripT').textContent = t; $('strip').classList.add('on'); clearTimeout(stripT); stripT = setTimeout(() => $('strip').classList.remove('on'), 4200); }
+
+/* ---------- registrazione ---------- */
+function resetLive() {
+  pts = []; line1.setLatLngs([]); line2.setLatLngs([]);
+  if (startM) { map.removeLayer(startM); startM = null; }
+  manual = null; kmShown = 0;
+}
+function ui() { $('goTxt').textContent = run ? 'STOP' : 'START'; }
+function flash(b) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
+
+function toggle() {
+  vib(15); flash($('go'));
+  if (!A) return strip('Funziona solo nell’app installata');
+  if (!run) {
+    if (A.start() !== 'ok') return strip('Consenti la posizione e riprova');
+    resetLive(); run = true; ui(); tick();
+  } else {
+    A.stop(); run = false; ui(); tick(); finish();
+  }
+}
+function finish() {
+  const s = JSON.parse(A.state());
+  if (s.dist < 20) return strip('Percorso troppo breve per essere salvato');
+  const all = JSON.parse(A.points(0));
+  const rec = {id: Date.now(), start: s.start, dist: s.dist, secs: s.secs, splits: s.splits, pts: simplify(all, 2)};
+  const h = H(); h.unshift(rec); saveH(h);
+  openSheet(summaryHTML(rec));
+}
+
+function tick() {
+  if (!A) return;
+  let s; try { s = JSON.parse(A.state()); } catch (e) { return; }
+  if (s.running !== run) { run = s.running; ui(); if (run) { resetLive(); kmShown = s.splits.length; } }
+  secs = s.secs; dist = s.dist; spd = s.speed; splits = s.splits;
+  if (run) { if (spd * 3.6 > 22) autoK = true; else if (spd * 3.6 < 18) autoK = false; }
+  if (s.n < pts.length) resetLive();
+  if (s.n > pts.length) {
+    const np = JSON.parse(A.points(pts.length));
+    for (const p of np) { pts.push(p); line1.addLatLng(p); line2.addLatLng(p); }
+    if (!startM && pts.length) startM = L.circleMarker(pts[0], {radius: 7, color: '#fff', weight: 3, fillColor: '#2e9d5b', fillOpacity: 1, interactive: false}).addTo(map);
+  }
+  if (s.hasPos) { pos = [s.lat, s.lon]; followPos(); }
+  moving = s.bearing >= 0;
+  if (moving) applyHeading(s.bearing);
+  if (run && splits.length > kmShown) {
+    kmShown = splits.length;
+    const t = splits[kmShown - 1] - (splits[kmShown - 2] || 0), v = 1000 / t;
+    strip(`Km ${kmShown}: ${spdT(v, kMode())}`);
+  }
+  refresh();
+}
+setInterval(tick, 1000);
+window.onStarted = tick;
+
+/* ---------- sensori ---------- */
+window.onHeading = a => {
+  if (moving) return;
+  if (sensorH === null) sensorH = a;
+  const d = ((a - sensorH + 540) % 360) - 180;
+  if (Math.abs(d) < 2) return;
+  sensorH = (sensorH + d * 0.35 + 360) % 360;
+  applyHeading(sensorH);
+};
+let luxT = null, lastLux = 100;
+const want = l => l < 8 ? true : l > 25 ? false : dark;
+function setDark(d) { dark = d; document.body.classList.toggle('dark', d); if (A) A.setDark(d); }
+window.onLux = l => {
+  const first = luxT === null; lastLux = l;
+  if (first) { luxT = 0; setDark(want(l)); return; }
+  clearTimeout(luxT);
+  if (want(l) !== dark) luxT = setTimeout(() => { if (want(lastLux) !== dark) setDark(want(lastLux)); }, 3000);
+};
+window.setInsets = (t, b) => { document.documentElement.style.setProperty('--top', Math.max(t, 20) + 'px'); document.documentElement.style.setProperty('--bot', b + 'px'); placeAll(false); };
+
+/* ---------- storico ---------- */
+const H = () => { try { return JSON.parse(localStorage.getItem('ck.h') || '[]'); } catch (e) { return []; } };
+const saveH = h => { try { localStorage.setItem('ck.h', JSON.stringify(h)); } catch (e) {} };
+function simplify(p, tol) {
+  if (p.length < 3) return p;
+  const k = Math.cos(p[0][0] * Math.PI / 180), X = q => q[1] * 111320 * k, Y = q => q[0] * 110540;
+  const keep = new Uint8Array(p.length); keep[0] = keep[p.length - 1] = 1;
+  const st = [[0, p.length - 1]];
+  while (st.length) {
+    const [a, b] = st.pop(); let md = 0, mi = -1;
+    const ax = X(p[a]), ay = Y(p[a]), dx = X(p[b]) - ax, dy = Y(p[b]) - ay, l2 = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) {
+      let t = l2 ? ((X(p[i]) - ax) * dx + (Y(p[i]) - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(X(p[i]) - (ax + t * dx), Y(p[i]) - (ay + t * dy));
+      if (d > md) { md = d; mi = i; }
+    }
+    if (md > tol && mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+  }
+  return p.filter((_, i) => keep[i]);
+}
+function thumb(p) {
+  if (!p.length) return '';
+  const k = Math.cos(p[0][0] * Math.PI / 180), xs = p.map(q => q[1] * k), ys = p.map(q => -q[0]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1e-6, h = Math.max(...ys) - y0 || 1e-6;
+  const s = Math.min(56 / w, 36 / h), ox = 32 - w * s / 2, oy = 22 - h * s / 2;
+  return `<svg viewBox="0 0 64 44"><polyline fill="none" stroke="#1a8cff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${p.map((q, i) => (ox + (xs[i] - x0) * s).toFixed(1) + ',' + (oy + (ys[i] - y0) * s).toFixed(1)).join(' ')}"/></svg>`;
+}
+function summaryHTML(r) {
+  const avg = r.dist / Math.max(r.secs, 1); let per = '', prev = 0;
+  r.splits.forEach((t, i) => { const v = 1000 / ((t - prev) || 1); prev = t; per += `<div class="rw"><span>Km ${i + 1}</span><b>${pace(v)}</b><span>${kmhT(v)}</span></div>`; });
+  return `<div class="hd"><span>${dateT(r.start)}</span><button onclick="closeSheet()">Chiudi</button></div>
+  <div class="big">${dFmt(r.dist)}</div>
+  <div class="tri"><div><i>Tempo</i><b>${tempo(r.secs)}</b></div><div><i>Ritmo medio</i><b>${pace(avg)}</b></div><div><i>Velocità media</i><b>${kmhT(avg)}</b></div></div>
+  ${per ? `<div class="sub">Chilometri</div>${per}` : ''}`;
+}
+function historyHTML() {
+  const h = H();
+  const body = h.length ? h.map(r => { const avg = r.dist / Math.max(r.secs, 1);
+    return `<div class="it" data-id="${r.id}">${thumb(r.pts)}<div><div class="d">${dateT(r.start)}</div><div class="n">${dFmt(r.dist)}</div><div class="m">${tempo(r.secs)} · ${pace(avg)} · ${kmhT(avg)}</div></div></div>`; }).join('')
+    : '<div class="empty">Nessun percorso salvato. Premi START per registrare il primo.</div>';
+  return `<div class="hd"><span class="title">Storico</span><button onclick="closeSheet()">Chiudi</button></div>${body}`;
+}
+function openSheet(html) { $('sheet').innerHTML = html; $('sheet').scrollTop = 0; $('sheet').classList.add('open'); sheetOpen = true; bindItems(); }
+function closeSheet() {
+  $('sheet').classList.remove('open'); sheetOpen = false;
+  if (detail) {
+    detail = false; if (layerD) { map.removeLayer(layerD); layerD = null; }
+    line1.addTo(map); line2.addTo(map); if (startM) startM.addTo(map); if (arrowM) arrowM.addTo(map);
+    map.dragging.disable(); layout(); applyHeading(curH);
+    if (pos) map.setView(pos, 17, {animate: false});
+  }
+}
+window.closeSheet = closeSheet;
+window.onBack = () => { if (sheetOpen) { closeSheet(); return true; } return false; };
+function showDetail(r) {
+  if (!r.pts.length) return;
+  detail = true; layout();
+  [line1, line2, startM, arrowM].forEach(x => x && map.removeLayer(x));
+  const dot = (p, c) => L.circleMarker(p, {radius: 7, color: '#fff', weight: 3, fillColor: c, fillOpacity: 1});
+  layerD = L.layerGroup([L.polyline(r.pts, {color: '#fff', weight: 10, opacity: .85}), L.polyline(r.pts, {color: '#1a8cff', weight: 6}),
+    dot(r.pts[0], '#2e9d5b'), dot(r.pts[r.pts.length - 1], '#d33')]).addTo(map);
+  map.dragging.enable();
+  openSheet(summaryHTML(r));
+  map.fitBounds(L.latLngBounds(r.pts), {paddingTopLeft: [30, band.getBoundingClientRect().bottom + 20], paddingBottomRight: [30, $('sheet').offsetHeight + 24], animate: false});
+}
+function bindItems() {
+  document.querySelectorAll('.it').forEach(el => {
+    let x0 = 0, y0 = 0, dx = 0, sw = false;
+    el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; sw = false; el.style.transition = 'none'; }, {passive: true});
+    el.addEventListener('touchmove', e => {
+      const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!sw && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my)) sw = true;
+      if (sw) { dx = Math.min(0, mx); el.style.transform = `translateX(${dx}px)`; el.style.opacity = 1 + dx / 300; }
+    }, {passive: true});
+    el.addEventListener('touchend', () => {
+      el.style.transition = 'transform .2s,opacity .2s';
+      if (dx < -110) { el.style.transform = 'translateX(-110%)'; el.style.opacity = 0; vib(15);
+        setTimeout(() => { saveH(H().filter(r => String(r.id) !== el.dataset.id)); openSheet(historyHTML()); }, 200); }
+      else { el.style.transform = ''; el.style.opacity = 1; }
+    });
+    el.addEventListener('click', () => { if (sw) return; const r = H().find(q => String(q.id) === el.dataset.id); if (r) showDetail(r); });
+  });
+}
+
+/* ---------- pulsanti: tocco, oppure pressione lunga e trascinamento su griglia ---------- */
+const btns = {go: $('go'), nord: $('nord'), hist: $('hist')};
+function lim(b, x, y) {
+  const W = innerWidth, Hh = innerHeight, bot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bot')) || 0;
+  return [Math.min(Math.max(x, 8), W - b.offsetWidth - 8), Math.min(Math.max(y, band.getBoundingClientRect().bottom + 12), Hh - bot - b.offsetHeight - 8)];
+}
+function savePos() { const o = {}; for (const k in btns) o[k] = [btns[k].offsetLeft / innerWidth, btns[k].offsetTop / innerHeight]; try { localStorage.setItem('ck.pos', JSON.stringify(o)); } catch (e) {} }
+function placeAll(reset) {
+  let o = null; try { o = JSON.parse(localStorage.getItem('ck.pos')); } catch (e) {}
+  const W = innerWidth, Hh = innerHeight, bot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bot')) || 0;
+  const gy = Math.round((Hh - bot - 104 - 44) / G) * G;
+  const def = {go: [Math.round((W - 104) / 2 / G) * G, gy], nord: [40, gy + 30], hist: [W - 40 - 44, gy + 30]};
+  for (const k in btns) {
+    const p = o && o[k] && !reset ? [o[k][0] * W, o[k][1] * Hh] : def[k];
+    const [x, y] = lim(btns[k], p[0], p[1]);
+    btns[k].style.left = x + 'px'; btns[k].style.top = y + 'px';
+  }
+}
+function drag(b, action) {
+  let t = null, dr = false, mv = false, sx, sy, ox, oy, prev;
+  b.addEventListener('pointerdown', e => {
+    b.classList.add('pressed'); dr = false; mv = false; sx = e.clientX; sy = e.clientY; ox = b.offsetLeft; oy = b.offsetTop; prev = [ox, oy];
+    t = setTimeout(() => { dr = true; b.classList.remove('pressed'); b.classList.add('lift'); b.setPointerCapture(e.pointerId); vib(25); }, 500);
+  });
+  b.addEventListener('pointermove', e => {
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!dr) { if (Math.hypot(dx, dy) > 10) { clearTimeout(t); mv = true; b.classList.remove('pressed'); } return; }
+    b.style.left = ox + dx + 'px'; b.style.top = oy + dy + 'px';
+  });
+  const end = e => {
+    clearTimeout(t); b.classList.remove('pressed');
+    if (dr) {
+      b.classList.remove('lift'); b.classList.add('snap');
+      let [x, y] = lim(b, Math.round(b.offsetLeft / G) * G, Math.round(b.offsetTop / G) * G);
+      for (const k in btns) { const o = btns[k]; if (o === b) continue;
+        if (!(x + b.offsetWidth < o.offsetLeft - 8 || x > o.offsetLeft + o.offsetWidth + 8 || y + b.offsetHeight < o.offsetTop - 8 || y > o.offsetTop + o.offsetHeight + 8)) { x = prev[0]; y = prev[1]; } }
+      b.style.left = x + 'px'; b.style.top = y + 'px'; savePos();
+      setTimeout(() => b.classList.remove('snap'), 200); dr = false;
+    } else if (!mv && e.type === 'pointerup') action();
+  };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+drag(btns.go, toggle);
+drag(btns.nord, () => { north = !north; btns.nord.classList.toggle('on', north); flash(btns.nord); vib(10); applyHeading(curH); });
+drag(btns.hist, () => { flash(btns.hist); vib(10); if (sheetOpen) closeSheet(); openSheet(historyHTML()); });
+
+/* ---------- avvio ---------- */
+layout(); placeAll(false); ui();
+addEventListener('resize', () => { layout(); placeAll(false); });
+setTimeout(() => $('splash').classList.add('out'), 1800);
+initPos(); tick();
+</script>
+</body>
+</html>
