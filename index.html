@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
 @font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900}
-:root{--top:24px;--bot:0px;--ink:#13223a}
+:root{--top:24px;--km:min(54px,14vw);--bot:0px;--ink:#13223a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#eef4f8;font-family:Inter,system-ui,sans-serif}
 #app{position:fixed;inset:0;overflow:hidden}
@@ -19,8 +19,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#eef4f8;font-family:In
 .arr svg{width:32px;height:32px;display:block;filter:drop-shadow(0 2px 3px rgba(0,40,70,.4))}
 .band{position:absolute;left:0;right:0;top:calc(var(--top) + 6px);padding:5px 18px 7px;background:rgba(0,174,239,.48);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);box-shadow:0 6px 14px rgba(20,60,90,.28);color:#fff;z-index:3;transition:background .5s}
 .dark .band{background:rgba(10,92,130,.6)}
-.dist{font-size:54px;font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,40,70,.55)}
+.dist{font-size:var(--km);font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,40,70,.55)}
 .dist small{font-size:.5em;font-weight:500;margin-left:3px;letter-spacing:0}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;white-space:nowrap}
+.spd{margin-top:calc(var(--km) * .068);font-size:calc(var(--km) / 2);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px rgba(0,40,70,.55)}
+.spd small{font-size:.5em;font-weight:500;margin-left:3px}
 .tick{margin-top:-3px;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .track{display:inline-flex;animation:scroll 34s linear infinite}
 .band.hold .track{animation-play-state:paused}
@@ -78,7 +81,7 @@ transition:box-shadow .09s,text-shadow .09s,transform .09s,background .4s}
   <div id="wrap"></div>
   <div id="attr">© OpenStreetMap</div>
   <div class="band" id="band">
-    <div class="dist" id="dist">0<small>m</small></div>
+    <div class="head"><div class="dist" id="dist">0<small>m</small></div><div class="spd"><span id="spd">0,0</span><small>km/h</small></div></div>
     <div class="tick"><div class="track" id="track"></div></div>
     <div class="strip" id="strip"><span id="stripT"></span></div>
   </div>
@@ -164,6 +167,7 @@ function refresh() {
   document.querySelectorAll('#track [data-k]').forEach(e => e.textContent = v[+e.dataset.k][1]);
   document.querySelectorAll('#track .grp i').forEach((e, j) => e.textContent = v[j % 4][0]);
   $('dist').innerHTML = dFmt(dist);
+  $('spd').textContent = ((run ? spd : 0) * 3.6).toFixed(1).replace('.', ',');
 }
 build(); refresh();
 const band = $('band');
@@ -381,7 +385,12 @@ drag(btns.hist, () => { flash(btns.hist); vib(10); if (sheetOpen) closeSheet(); 
 /* ---------- avvio ---------- */
 layout(); placeAll(false); ui();
 addEventListener('resize', () => { layout(); placeAll(false); });
-setTimeout(() => $('splash').classList.add('out'), 1800);
+// la schermata iniziale resta finché sono aperte le richieste dei permessi, poi 2,2 secondi in più
+function waitSplash() {
+  if (A && A.permsPending()) return setTimeout(waitSplash, 300);
+  setTimeout(() => $('splash').classList.add('out'), 2200);
+}
+waitSplash();
 initPos(); tick();
 </script>
 </body>
